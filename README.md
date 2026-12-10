@@ -26,5 +26,8 @@ kivi podrá hablarme en el momento que ella quiera sin necesidad de haberla llam
 
 1. Probar y mejorar el prototipo.
 2. Organizar tareas y ayudar como secretaria.
-3. Explorar una aplicación inspirada en Uber.
-4. Apoyar proyectos legislativos para diputados y senadores.k
+3. Amplio conocimiento  en desarrollo y
+   programación de apps experta en aportar ideas.
+4. Amplio conocimiento en Armado y desarrollo
+   de proyectos de ley con el fin de ayudar al              
+   al pueblo Argentino. 
