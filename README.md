@@ -8,17 +8,19 @@ KIVI será una asistente personal en español, como una secretaria digital, crea
 
 ## Prototipo inicial
 
-- KIVI estará destinada únicamente a Carlos.
+- KIVI estará destinada únicamente a Carlos Ariel Mieres.
 - Reconocerá su rostro y su voz.
 - Solo responderá a él, no a otras personas.
-- Cuando Carlos diga «Kibi, ¿estás?», responderá:
-  «Hola, gordo, sí, acá estoy. ¿Qué te puedo ayudar?».
+- Cuando Carlos diga «Kivi, ¿estás?», responderá:
+  «Hola, gordo, sí, acá estoy. En Qué te puedo ayudar?».
 
 ## Privacidad y control
 
-- El acceso a aplicaciones y dispositivos será solo por órdenes autorizadas.
-- WhatsApp, cámara y otras funciones no se abrirán por cuenta propia.
-- El bloqueo del teléfono seguirá siendo responsabilidad del sistema operativo.
+- El acceso a aplicaciones y dispositivos será solo por órdenes autorizadas únicamente por la voz y reconocimiento facial de Carlos Ariel Mieres.
+- WhatsApp, cámara y otras funciones no se abrirán por cuenta propiade Kivi.
+- El bloqueo y desbloqueo del teléfono pasará a control de Kivi solo con órdenes de Carlos Ariel Mieres.
+Si otra persona que no sea Carlos Ariel Mieres kivi le dirá que no tiene autorización de tocar el teléfono.
+kivi podrá hablarme en el momento que ella quiera sin necesidad de haberla llamado
 
 ## Etapas futuras
 
