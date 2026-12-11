@@ -11,10 +11,13 @@ Abrir Kivi: https://carlosmieres30-png.github.io/KIVI/
 Este repositorio incluye el primer MVP funcional de Kivi:
 
 - Chat en español con interfaz adaptable para escritorio y móvil.
+- Lectura en voz alta de las respuestas con la voz española disponible en el navegador.
 - Memoria local persistente en el navegador.
 - Comandos básicos para recordar datos y consultarlos.
 - Conversaciones persistidas en el navegador.
 - Diseño preparado para reemplazar el motor local por un proveedor de IA real.
+
+El chat todavía no tiene un modelo de IA conectado: responde a saludos y a comandos básicos de memoria. Las respuestas restantes explican esta limitación.
 
 ### Ejecutar
 
@@ -34,6 +37,7 @@ Abrir `http://localhost:4173`.
 - `Olvidá proyecto`
 
 Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. No se envían a un servidor.
+La lectura en voz alta usa la función de síntesis de voz del navegador; se puede activar o silenciar con el botón del parlante.
 
 ## Visión
 

@@ -276,6 +276,15 @@ button {
   color: var(--text);
 }
 
+.voice-toggle.voice-enabled {
+  color: var(--accent);
+}
+
+.voice-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .icon-button svg {
   width: 17px;
   fill: none;

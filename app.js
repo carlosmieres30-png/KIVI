@@ -1,6 +1,7 @@
 const STORAGE_KEYS = {
   messages: "kivi.messages.v1",
   memory: "kivi.memory.v1",
+  voiceEnabled: "kivi.voice-enabled.v1",
 };
 
 const elements = {
@@ -19,6 +20,7 @@ const elements = {
   menuButton: document.querySelector("#menu-button"),
   sidebar: document.querySelector(".sidebar"),
   sidebarBackdrop: document.querySelector("#sidebar-backdrop"),
+  voiceToggle: document.querySelector("#voice-toggle"),
 };
 
 function readJson(key, fallback) {
@@ -36,6 +38,32 @@ function saveJson(key, value) {
 
 let messages = readJson(STORAGE_KEYS.messages, []);
 let memory = readJson(STORAGE_KEYS.memory, []);
+let voiceEnabled = localStorage.getItem(STORAGE_KEYS.voiceEnabled) !== "false";
+
+function updateVoiceButton() {
+  const label = voiceEnabled ? "Silenciar a Kivi" : "Activar voz de Kivi";
+  elements.voiceToggle.setAttribute("aria-label", label);
+  elements.voiceToggle.title = label;
+  elements.voiceToggle.setAttribute("aria-pressed", String(voiceEnabled));
+  elements.voiceToggle.classList.toggle("voice-enabled", voiceEnabled);
+}
+
+function speak(text) {
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "es-AR";
+  utterance.rate = 1;
+  utterance.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  utterance.voice =
+    voices.find((voice) => voice.lang.toLowerCase() === "es-ar") ||
+    voices.find((voice) => voice.lang.toLowerCase().startsWith("es-")) ||
+    voices.find((voice) => voice.lang.toLowerCase() === "es") ||
+    null;
+  window.speechSynthesis.speak(utterance);
+}
 
 function escapeHtml(value) {
   return value
@@ -155,7 +183,7 @@ function respond(text) {
     return "Hola, gordo, sí, acá estoy. ¿En qué te puedo ayudar?";
   }
 
-  if (/^kivi[,.]?\s*(hola|buenos dias|buenas tardes|buenas noches)/i.test(clean)) {
+  if (/^(?:kivi[,.]?\s*)?(hola|buenos dias|buenas tardes|buenas noches)/i.test(clean)) {
     return "Hola, gordo. Acá estoy para ayudarte.";
   }
 
@@ -209,7 +237,7 @@ function respond(text) {
     return "Todavía estoy creciendo, gordo. Ahora puedo conversar, guardar recuerdos y organizar nuestras conversaciones. Decime «Kivi, recordá que...» para que conserve una información.";
   }
 
-  return "Entiendo. Todavía soy un prototipo local: puedo conversar y recordar datos, pero para responder con conocimiento general necesito conectar pronto un modelo de IA. Mientras tanto, contame qué querés organizar.";
+  return "Leí tu mensaje, pero todavía no tengo conectada una IA para responder libremente. Por ahora puedo saludarte y guardar, mostrar u olvidar recuerdos.";
 }
 
 function persistMessages() {
@@ -226,6 +254,7 @@ function sendMessage(text) {
   const reply = respond(content);
   messages.push({ role: "assistant", content: reply });
   renderMessage({ role: "assistant", content: reply });
+  speak(reply);
 
   persistMessages();
   elements.messages.scrollTop = elements.messages.scrollHeight;
@@ -297,11 +326,30 @@ elements.menuButton.addEventListener("click", () => {
 
 elements.sidebarBackdrop.addEventListener("click", closeSidebar);
 
+elements.voiceToggle.addEventListener("click", () => {
+  voiceEnabled = !voiceEnabled;
+  localStorage.setItem(STORAGE_KEYS.voiceEnabled, String(voiceEnabled));
+  if (!voiceEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  updateVoiceButton();
+});
+
 function closeSidebar() {
   elements.sidebar.classList.remove("open");
   elements.sidebarBackdrop.classList.remove("open");
 }
 
 elements.sendButton.disabled = true;
+if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+  elements.voiceToggle.disabled = true;
+  elements.voiceToggle.title = "Este navegador no admite lectura en voz alta";
+  elements.voiceToggle.setAttribute(
+    "aria-label",
+    "Este navegador no admite lectura en voz alta",
+  );
+} else {
+  updateVoiceButton();
+}
 renderMessages();
 renderMemory();
