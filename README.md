@@ -2,6 +2,10 @@
 
 Asistente personal en español con memoria propia y apoyo para proyectos legislativos y desarrollo de aplicaciones.
 
+## Sitio publicado
+
+Abrir Kivi: https://carlosmieres30-png.github.io/KIVI/
+
 ## Prototipo web disponible
 
 Este repositorio incluye el primer MVP funcional de Kivi:
