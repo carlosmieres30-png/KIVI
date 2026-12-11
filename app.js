@@ -216,14 +216,14 @@ function persistMessages() {
   saveJson(STORAGE_KEYS.messages, messages);
 }
 
-function sendMessage(text) {
+asinc function sendMessage(text) {
   const content = text.trim();
   if (!content) return;
 
   messages.push({ role: "user", content });
   renderMessage({ role: "user", content });
 
-  const reply = respond(content);
+  const reply = await respond(content);
   messages.push({ role: "assistant", content: reply });
   renderMessage({ role: "assistant", content: reply });
 
