@@ -492,7 +492,7 @@ function createRecognition() {
 
   const instance = new SpeechRecognition();
   instance.lang = "es-AR";
-  instance.continuous = true;
+  instance.continuous = false;
   instance.interimResults = true;
   instance.maxAlternatives = 1;
 
