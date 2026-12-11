@@ -1,4 +1,4 @@
-name = "kivi-ai"
+name = "kivi"
 main = "src/index.mjs"
 compatibility_date = "2026-12-10"
 workers_dev = true
