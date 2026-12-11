@@ -57,7 +57,7 @@
           </button>
           <div>
             <h2>Kivi</h2>
-            <p><span class="status-dot"></span> Prototipo básico</p>
+            <p><span class="status-dot"></span> <span id="app-status">IA pendiente de configurar</span></p>
           </div>
           <button id="voice-toggle" class="icon-button voice-toggle" type="button" aria-label="Silenciar a Kivi" title="Silenciar a Kivi" aria-pressed="true">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -82,7 +82,7 @@
               </svg>
             </button>
           </form>
-          <p class="disclaimer">Kivi puede cometer errores. Revisá la información importante.</p>
+          <p class="disclaimer">Al activar la IA, los mensajes se enviarán a Google Gemini. No incluyas datos sensibles.</p>
         </div>
       </section>
     </main>
@@ -99,7 +99,25 @@
       <button id="clear-memory" class="danger-button" type="button">Borrar toda la memoria</button>
     </dialog>
 
+    <dialog id="access-dialog">
+      <form id="access-form" class="access-form">
+        <div class="dialog-heading">
+          <div>
+            <h2>Conectar con Kivi</h2>
+            <p>Ingresá la contraseña configurada para tu asistente.</p>
+          </div>
+        </div>
+        <label for="access-password">Contraseña de Kivi</label>
+        <input id="access-password" type="password" autocomplete="current-password" required />
+        <div class="access-actions">
+          <button id="cancel-access" class="secondary-button" type="button">Cancelar</button>
+          <button class="primary-button" type="submit">Conectar</button>
+        </div>
+      </form>
+    </dialog>
+
     <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <script src="config.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

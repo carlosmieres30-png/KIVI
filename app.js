@@ -6,6 +6,7 @@ const STORAGE_KEYS = {
 
 const elements = {
   form: document.querySelector("#chat-form"),
+  appStatus: document.querySelector("#app-status"),
   input: document.querySelector("#message-input"),
   messages: document.querySelector("#messages"),
   sendButton: document.querySelector("#send-button"),
@@ -21,7 +22,16 @@ const elements = {
   sidebar: document.querySelector(".sidebar"),
   sidebarBackdrop: document.querySelector("#sidebar-backdrop"),
   voiceToggle: document.querySelector("#voice-toggle"),
+  accessDialog: document.querySelector("#access-dialog"),
+  accessForm: document.querySelector("#access-form"),
+  accessPassword: document.querySelector("#access-password"),
+  cancelAccess: document.querySelector("#cancel-access"),
 };
+
+const API_URL =
+  typeof window.KIVI_API_URL === "string"
+    ? window.KIVI_API_URL.trim().replace(/\/+$/, "")
+    : "";
 
 function readJson(key, fallback) {
   try {
@@ -39,6 +49,9 @@ function saveJson(key, value) {
 let messages = readJson(STORAGE_KEYS.messages, []);
 let memory = readJson(STORAGE_KEYS.memory, []);
 let voiceEnabled = localStorage.getItem(STORAGE_KEYS.voiceEnabled) !== "false";
+let accessPassword = "";
+let resolveAccessPassword;
+let sending = false;
 
 function updateVoiceButton() {
   const label = voiceEnabled ? "Silenciar a Kivi" : "Activar voz de Kivi";
@@ -75,7 +88,7 @@ function escapeHtml(value) {
 
 function renderMessage(message) {
   const article = document.createElement("article");
-  article.className = `message ${message.role}`;
+  article.className = `message ${message.role}${message.error ? " error" : ""}`;
 
   const avatar = document.createElement("div");
   avatar.className = "message-avatar";
@@ -234,44 +247,147 @@ function respond(text) {
   }
 
   if (/(ayudame|ayuda|que podes hacer)/i.test(normalized)) {
-    return "Todavía estoy creciendo, gordo. Ahora puedo conversar, guardar recuerdos y organizar nuestras conversaciones. Decime «Kivi, recordá que...» para que conserve una información.";
+    const aiDescription = API_URL
+      ? "responder preguntas con IA"
+      : "conversar con respuestas básicas";
+    return `Puedo ${aiDescription} y guardar recuerdos en este navegador. Decime «Kivi, recordá que...» para que conserve una información.`;
   }
 
-  return "Leí tu mensaje, pero todavía no tengo conectada una IA para responder libremente. Por ahora puedo saludarte y guardar, mostrar u olvidar recuerdos.";
+  return null;
 }
 
 function persistMessages() {
   saveJson(STORAGE_KEYS.messages, messages);
 }
 
-function sendMessage(text) {
-  const content = text.trim();
-  if (!content) return;
+function askForAccessPassword() {
+  if (accessPassword) return Promise.resolve(accessPassword);
 
-  messages.push({ role: "user", content });
+  elements.accessPassword.value = "";
+  elements.accessDialog.showModal();
+  elements.accessPassword.focus();
+  return new Promise((resolve) => {
+    resolveAccessPassword = resolve;
+  });
+}
+
+function finishPasswordPrompt(value) {
+  const resolve = resolveAccessPassword;
+  resolveAccessPassword = undefined;
+  if (elements.accessDialog.open) elements.accessDialog.close();
+  resolve?.(value);
+}
+
+async function requestAIReply() {
+  if (!API_URL) {
+    throw new Error(
+      "La IA todavía no está conectada. Falta configurar la dirección del servidor de Kivi.",
+    );
+  }
+
+  const password = await askForAccessPassword();
+  if (!password) {
+    throw new Error("No se envió el mensaje porque no ingresaste la contraseña de Kivi.");
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_URL}/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${password}`,
+      },
+      body: JSON.stringify({
+        messages: messages
+          .filter((message) => !message.localOnly && !message.error)
+          .slice(-12),
+      }),
+    });
+  } catch (error) {
+    console.error("Kivi AI request failed", error);
+    throw new Error(
+      "No pude conectar con el servidor de Kivi. Revisá la conexión y la URL configurada.",
+    );
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("El servidor de Kivi devolvió una respuesta inválida.");
+  }
+
+  if (response.status === 401) {
+    accessPassword = "";
+    throw new Error("La contraseña no es correcta. Volvé a enviar el mensaje e intentá otra vez.");
+  }
+  if (!response.ok) {
+    throw new Error(result.error || "Kivi no pudo responder. Probá de nuevo más tarde.");
+  }
+  if (typeof result.reply !== "string" || !result.reply.trim()) {
+    throw new Error("El modelo de IA no devolvió una respuesta.");
+  }
+  return result.reply.trim();
+}
+
+async function sendMessage(text) {
+  const content = text.trim();
+  if (!content || sending) return;
+  sending = true;
+  elements.input.disabled = true;
+  elements.sendButton.disabled = true;
+
+  const localReply = respond(content);
+  const isLocalReply = localReply !== null;
+  messages.push({ role: "user", content, localOnly: isLocalReply });
   renderMessage({ role: "user", content });
 
-  const reply = respond(content);
-  messages.push({ role: "assistant", content: reply });
-  renderMessage({ role: "assistant", content: reply });
-  speak(reply);
-
-  persistMessages();
-  elements.messages.scrollTop = elements.messages.scrollHeight;
+  try {
+    const reply = localReply ?? (await requestAIReply());
+    messages.push({
+      role: "assistant",
+      content: reply,
+      localOnly: isLocalReply,
+    });
+    renderMessage({ role: "assistant", content: reply });
+    speak(reply);
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : "Ocurrió un error inesperado al pedir una respuesta.";
+    console.error("Kivi could not answer", error);
+    const errorReply = {
+      role: "assistant",
+      content: errorMessage,
+      error: true,
+      localOnly: true,
+    };
+    messages.push(errorReply);
+    renderMessage(errorReply);
+  } finally {
+    sending = false;
+    elements.input.disabled = false;
+    elements.sendButton.disabled = elements.input.value.trim().length === 0;
+    persistMessages();
+    elements.messages.scrollTop = elements.messages.scrollHeight;
+  }
 }
 
 elements.form.addEventListener("submit", (event) => {
   event.preventDefault();
-  sendMessage(elements.input.value);
+  const content = elements.input.value;
   elements.input.value = "";
   elements.input.style.height = "auto";
-  elements.input.focus();
+  void sendMessage(content).then(() => elements.input.focus());
 });
 
 elements.input.addEventListener("input", () => {
   elements.input.style.height = "auto";
   elements.input.style.height = `${Math.min(elements.input.scrollHeight, 140)}px`;
-  elements.sendButton.disabled = elements.input.value.trim().length === 0;
+  elements.sendButton.disabled =
+    sending || elements.input.value.trim().length === 0;
 });
 
 elements.input.addEventListener("keydown", (event) => {
@@ -326,6 +442,18 @@ elements.menuButton.addEventListener("click", () => {
 
 elements.sidebarBackdrop.addEventListener("click", closeSidebar);
 
+elements.accessForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  accessPassword = elements.accessPassword.value;
+  finishPasswordPrompt(accessPassword);
+});
+
+elements.cancelAccess.addEventListener("click", () => finishPasswordPrompt(null));
+elements.accessDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  finishPasswordPrompt(null);
+});
+
 elements.voiceToggle.addEventListener("click", () => {
   voiceEnabled = !voiceEnabled;
   localStorage.setItem(STORAGE_KEYS.voiceEnabled, String(voiceEnabled));
@@ -341,6 +469,9 @@ function closeSidebar() {
 }
 
 elements.sendButton.disabled = true;
+elements.appStatus.textContent = API_URL
+  ? "IA configurada"
+  : "IA pendiente de configurar";
 if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
   elements.voiceToggle.disabled = true;
   elements.voiceToggle.title = "Este navegador no admite lectura en voz alta";

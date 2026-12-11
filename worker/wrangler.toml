@@ -1,0 +1,8 @@
+name = "kivi-ai"
+main = "src/index.mjs"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://carlosmieres30-png.github.io,http://localhost:4173"
+GEMINI_MODEL = "gemini-2.5-flash"

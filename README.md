@@ -8,16 +8,16 @@ Abrir Kivi: https://carlosmieres30-png.github.io/KIVI/
 
 ## Prototipo web disponible
 
-Este repositorio incluye el primer MVP funcional de Kivi:
+Este repositorio incluye la interfaz web y el servidor de Kivi:
 
 - Chat en español con interfaz adaptable para escritorio y móvil.
 - Lectura en voz alta de las respuestas con la voz española disponible en el navegador.
 - Memoria local persistente en el navegador.
 - Comandos básicos para recordar datos y consultarlos.
 - Conversaciones persistidas en el navegador.
-- Diseño preparado para reemplazar el motor local por un proveedor de IA real.
+- Respuestas generadas por Google Gemini a través de un Cloudflare Worker.
 
-El chat todavía no tiene un modelo de IA conectado: responde a saludos y a comandos básicos de memoria. Las respuestas restantes explican esta limitación.
+El código está preparado, pero todavía hay que crear las cuentas, guardar las claves privadas y desplegar el Worker para activar las respuestas de IA. Los saludos y comandos de memoria siguen funcionando localmente.
 
 ### Ejecutar
 
@@ -36,8 +36,30 @@ Abrir `http://localhost:4173`.
 - `¿Qué recordás?`
 - `Olvidá proyecto`
 
-Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. No se envían a un servidor.
-La lectura en voz alta usa la función de síntesis de voz del navegador; se puede activar o silenciar con el botón del parlante.
+Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. Al solicitar una respuesta de IA, los últimos mensajes no locales se envían a Google Gemini para generar contexto. Los comandos de memoria se procesan localmente y se excluyen del historial enviado. La lectura en voz alta usa la función de síntesis del navegador; se activa o silencia con el botón del parlante.
+
+### Activar la IA
+
+1. Crear una clave de Gemini en [Google AI Studio](https://aistudio.google.com/app/apikey) y una cuenta en [Cloudflare](https://dash.cloudflare.com/sign-up).
+2. Instalar Node.js y, desde la carpeta `worker`, ejecutar `npx wrangler login`.
+3. Guardar los secretos (Wrangler los pide en la terminal y no se suben a Git):
+
+   ```bash
+   npx wrangler secret put GEMINI_API_KEY
+   npx wrangler secret put KIVI_ACCESS_PASSWORD
+   ```
+
+   Usar una contraseña propia, larga y distinta de la clave de Google.
+4. Desde `worker`, desplegar el servidor:
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+5. Copiar la dirección `workers.dev` que informa Wrangler en `config.js`, como `window.KIVI_API_URL = "https://kivi-ai.tu-cuenta.workers.dev";`.
+6. Publicar ese cambio en GitHub. Al enviar el primer mensaje que requiera IA, Kivi pedirá la contraseña configurada en el paso 3.
+
+La clave de Gemini solo existe como secreto en Cloudflare; nunca debe escribirse en `config.js`, el navegador ni el repositorio. La web es pública y el servidor protege el uso del modelo con una contraseña. No compartas esa contraseña. Las respuestas pueden tener costos o límites según la cuenta y las condiciones vigentes de Google.
 
 ## Visión
 
