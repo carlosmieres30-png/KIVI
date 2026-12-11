@@ -3,6 +3,7 @@ const STORAGE_KEYS = {
   memory: "kivi.memory.v1",
   voiceEnabled: "kivi.voice-enabled.v1",
   voiceURI: "kivi.voice-uri.v1",
+  handsFreeEnabled: "kivi.hands-free-enabled.v1",
 };
 
 const elements = {
@@ -11,6 +12,8 @@ const elements = {
   input: document.querySelector("#message-input"),
   messages: document.querySelector("#messages"),
   sendButton: document.querySelector("#send-button"),
+  micButton: document.querySelector("#mic-button"),
+  micStatus: document.querySelector("#mic-status"),
   newChat: document.querySelector("#new-chat"),
   clearChat: document.querySelector("#clear-chat"),
   memoryCount: document.querySelector("#memory-count"),
@@ -56,6 +59,17 @@ let selectedVoiceURI = localStorage.getItem(STORAGE_KEYS.voiceURI) || "";
 let accessPassword = "";
 let resolveAccessPassword;
 let sending = false;
+let recognition;
+let isListening = false;
+let recognitionError = "";
+let handsFreeEnabled =
+  localStorage.getItem(STORAGE_KEYS.handsFreeEnabled) === "true";
+let voiceSpeaking = false;
+let wakeWordDetected = false;
+let pendingVoiceCommand = "";
+let wakeTimeout;
+let voiceCommandTimeout;
+let recognitionRestartTimeout;
 
 function preferredVoice(voices) {
   const spanishVoices = voices.filter((voice) =>
@@ -117,7 +131,10 @@ function updateVoiceButton() {
 }
 
 function speak(text) {
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+  if (!voiceEnabled || !("speechSynthesis" in window)) {
+    startHandsFreeRecognition();
+    return;
+  }
 
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
@@ -128,7 +145,18 @@ function speak(text) {
   utterance.voice =
     voices.find((voice) => voice.voiceURI === selectedVoiceURI) ||
     preferredVoice(voices);
+  if (handsFreeEnabled) {
+    voiceSpeaking = true;
+    if (isListening) recognition.stop();
+    utterance.onend = resumeHandsFreeAfterSpeech;
+    utterance.onerror = resumeHandsFreeAfterSpeech;
+  }
   window.speechSynthesis.speak(utterance);
+}
+
+function resumeHandsFreeAfterSpeech() {
+  voiceSpeaking = false;
+  startHandsFreeRecognition();
 }
 
 function escapeHtml(value) {
@@ -388,6 +416,7 @@ async function sendMessage(text) {
   const content = text.trim();
   if (!content || sending) return;
   sending = true;
+  if (isListening) recognition.stop();
   elements.input.disabled = true;
   elements.sendButton.disabled = true;
 
@@ -425,6 +454,7 @@ async function sendMessage(text) {
     elements.sendButton.disabled = elements.input.value.trim().length === 0;
     persistMessages();
     elements.messages.scrollTop = elements.messages.scrollHeight;
+    startHandsFreeRecognition();
   }
 }
 
@@ -442,6 +472,202 @@ elements.input.addEventListener("input", () => {
   elements.sendButton.disabled =
     sending || elements.input.value.trim().length === 0;
 });
+
+function updateMicButton() {
+  const label = handsFreeEnabled
+    ? "Desactivar escucha manos libres"
+    : "Activar escucha manos libres";
+  elements.micButton.setAttribute("aria-label", label);
+  elements.micButton.title = label;
+  elements.micButton.classList.toggle(
+    "listening",
+    handsFreeEnabled && isListening,
+  );
+}
+
+function createRecognition() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return null;
+
+  const instance = new SpeechRecognition();
+  instance.lang = "es-AR";
+  instance.continuous = true;
+  instance.interimResults = true;
+  instance.maxAlternatives = 1;
+
+  instance.onstart = () => {
+    isListening = true;
+    recognitionError = "";
+    elements.micStatus.textContent =
+      "Manos libres activo. Decí «Kivi» para hablar.";
+    updateMicButton();
+  };
+
+  instance.onresult = (event) => {
+    const transcripts = Array.from(event.results)
+      .slice(event.resultIndex)
+      .filter((result) => result.isFinal)
+      .map((result) => result[0].transcript.trim())
+      .filter(Boolean);
+
+    for (const transcript of transcripts) {
+      if (!wakeWordDetected) {
+        const wakeMatch = transcript.match(/^\s*kivi\b[\s,.:;!?-]*/i);
+        if (!wakeMatch) continue;
+
+        wakeWordDetected = true;
+        const command = transcript.slice(wakeMatch[0].length).trim();
+        if (
+          /^(estas|esta|presente|estas ahi)$/.test(
+            normalize(command).replace(/^[¿¡\s]+|[?!.]+$/g, ""),
+          )
+        ) {
+          queueVoiceCommand("Kivi, estás?");
+        } else if (command) {
+          queueVoiceCommand(command);
+        } else {
+          elements.micStatus.textContent =
+            "Te escucho; decime qué necesitás.";
+          clearTimeout(wakeTimeout);
+          wakeTimeout = setTimeout(resetWakeWord, 8000);
+        }
+        continue;
+      }
+
+      pendingVoiceCommand = `${pendingVoiceCommand} ${transcript}`.trim();
+      elements.micStatus.textContent = "Te escucho; terminá de hablar.";
+      clearTimeout(wakeTimeout);
+      clearTimeout(voiceCommandTimeout);
+      voiceCommandTimeout = setTimeout(sendVoiceCommand, 1200);
+    }
+  };
+
+  instance.onerror = (event) => {
+    const errorMessages = {
+      "not-allowed":
+        "Permití el acceso al micrófono en el navegador para usar manos libres.",
+      "service-not-allowed":
+        "El navegador no permitió usar el reconocimiento de voz.",
+      "no-speech": "No detecté voz; sigo esperando que digas «Kivi».",
+      network: "Falló el servicio de reconocimiento de voz del navegador.",
+      "audio-capture": "No encontré un micrófono disponible en el dispositivo.",
+    };
+    recognitionError =
+      errorMessages[event.error] || "No se pudo usar el reconocimiento de voz.";
+    elements.micStatus.textContent = recognitionError;
+    if (
+      ["not-allowed", "service-not-allowed", "audio-capture"].includes(
+        event.error,
+      )
+    ) {
+      handsFreeEnabled = false;
+      localStorage.setItem(STORAGE_KEYS.handsFreeEnabled, "false");
+      updateMicButton();
+    }
+  };
+
+  instance.onend = () => {
+    isListening = false;
+    updateMicButton();
+    if (handsFreeEnabled && !sending && !voiceSpeaking) {
+      if (!recognitionError) {
+        elements.micStatus.textContent =
+          "Manos libres activo. Decí «Kivi» para hablar.";
+      }
+      clearTimeout(recognitionRestartTimeout);
+      recognitionRestartTimeout = setTimeout(
+        startHandsFreeRecognition,
+        700,
+      );
+    }
+  };
+
+  return instance;
+}
+
+function resetWakeWord() {
+  wakeWordDetected = false;
+  pendingVoiceCommand = "";
+  elements.micStatus.textContent =
+    "Manos libres activo. Decí «Kivi» para hablar.";
+}
+
+function queueVoiceCommand(command) {
+  pendingVoiceCommand = command;
+  wakeWordDetected = false;
+  clearTimeout(wakeTimeout);
+  clearTimeout(voiceCommandTimeout);
+  voiceCommandTimeout = setTimeout(sendVoiceCommand, 1200);
+}
+
+function sendVoiceCommand() {
+  const command = pendingVoiceCommand.trim();
+  pendingVoiceCommand = "";
+  wakeWordDetected = false;
+  if (!command) return;
+  elements.input.value = command;
+  elements.input.dispatchEvent(new Event("input", { bubbles: true }));
+  elements.form.requestSubmit();
+}
+
+function startHandsFreeRecognition() {
+  if (
+    !handsFreeEnabled ||
+    sending ||
+    voiceSpeaking ||
+    isListening ||
+    !recognition
+  ) {
+    return;
+  }
+
+  clearTimeout(recognitionRestartTimeout);
+  try {
+    recognition.start();
+  } catch (error) {
+    console.error("Kivi hands-free recognition could not start", error);
+    elements.micStatus.textContent =
+      "No se pudo activar el micrófono. Revisá los permisos del navegador.";
+  }
+}
+
+function toggleHandsFree() {
+  handsFreeEnabled = !handsFreeEnabled;
+  localStorage.setItem(
+    STORAGE_KEYS.handsFreeEnabled,
+    String(handsFreeEnabled),
+  );
+
+  if (!handsFreeEnabled) {
+    clearTimeout(wakeTimeout);
+    clearTimeout(voiceCommandTimeout);
+    clearTimeout(recognitionRestartTimeout);
+    wakeWordDetected = false;
+    pendingVoiceCommand = "";
+    if (isListening) recognition.stop();
+    elements.micStatus.textContent = "Escucha manos libres desactivada.";
+    updateMicButton();
+    return;
+  }
+
+  recognition ||= createRecognition();
+  if (!recognition) {
+    handsFreeEnabled = false;
+    localStorage.setItem(STORAGE_KEYS.handsFreeEnabled, "false");
+    elements.micStatus.textContent =
+      "Este navegador no admite escucha continua. Probá con Chrome.";
+    updateMicButton();
+    return;
+  }
+
+  elements.micStatus.textContent =
+    "Activando micrófono; aceptá el permiso del navegador.";
+  updateMicButton();
+  startHandsFreeRecognition();
+}
+
+elements.micButton.addEventListener("click", toggleHandsFree);
 
 elements.input.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
@@ -531,6 +757,8 @@ function closeSidebar() {
 }
 
 elements.sendButton.disabled = true;
+const supportsSpeechRecognition =
+  Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 elements.appStatus.textContent = API_URL
   ? "IA configurada"
   : "IA pendiente de configurar";
@@ -551,3 +779,17 @@ if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
 }
 renderMessages();
 renderMemory();
+if (!supportsSpeechRecognition) {
+  elements.micButton.disabled = true;
+  elements.micButton.title =
+    "Este navegador no admite escucha continua. Probá con Chrome.";
+  elements.micStatus.textContent =
+    "Este navegador no admite escucha continua. Probá con Chrome.";
+} else if (handsFreeEnabled) {
+  recognition = createRecognition();
+  startHandsFreeRecognition();
+} else {
+  elements.micStatus.textContent =
+    "Tocá el micrófono una vez para activar manos libres; después decí «Kivi».";
+  updateMicButton();
+}

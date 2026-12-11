@@ -12,6 +12,7 @@ Este repositorio incluye la interfaz web y el servidor de Kivi:
 
 - Chat en español con interfaz adaptable para escritorio y móvil.
 - Lectura en voz alta con selector de las voces disponibles en español en el navegador.
+- Escucha manos libres en español tras activarla con el micrófono y decir «Kivi» para hablar.
 - Memoria local persistente en el navegador.
 - Comandos básicos para recordar datos y consultarlos.
 - Conversaciones persistidas en el navegador.
@@ -36,7 +37,7 @@ Abrir `http://localhost:4173`.
 - `¿Qué recordás?`
 - `Olvidá proyecto`
 
-Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. Al solicitar una respuesta de IA, los últimos mensajes no locales se envían a Google Gemini para generar contexto. Los comandos de memoria se procesan localmente y se excluyen del historial enviado. La lectura en voz alta y sus voces disponibles dependen del navegador y del dispositivo.
+Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. Al solicitar una respuesta de IA, los últimos mensajes no locales se envían a Google Gemini para generar contexto. Los comandos de memoria se procesan localmente y se excluyen del historial enviado. La lectura en voz alta y sus voces disponibles dependen del navegador y del dispositivo. La escucha manos libres requiere permiso del micrófono; el navegador puede procesar el audio para reconocer voz. Solo se envía la frase reconocida a Kivi al decir «Kivi» y luego el mensaje. La escucha puede pausarse cuando el teléfono suspende la pestaña.
 
 ### Activar la IA
 
