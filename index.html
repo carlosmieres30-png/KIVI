@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08111f" />
+    <title>Kivi - Asistente personal</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">K</div>
+          <div>
+            <h1>Kivi</h1>
+            <p>Asistente personal</p>
+          </div>
+        </div>
+
+        <button id="new-chat" class="primary-button" type="button">
+          <span aria-hidden="true">+</span>
+          Nueva conversación
+        </button>
+
+        <nav class="sidebar-section" aria-label="Historial">
+          <p class="sidebar-label">Conversaciones</p>
+          <button id="current-chat" class="chat-history active" type="button">
+            <span class="chat-history-dot" aria-hidden="true"></span>
+            Conversación actual
+          </button>
+        </nav>
+
+        <div class="memory-card">
+          <div class="memory-card-heading">
+            <span>Memoria</span>
+            <span id="memory-count" class="memory-count">0</span>
+          </div>
+          <p>Solo se guarda en este navegador.</p>
+          <button id="open-memory" type="button">Ver recuerdos</button>
+        </div>
+
+        <div class="owner">
+          <div class="owner-avatar" aria-hidden="true">C</div>
+          <div>
+            <strong>Carlos Ariel Mieres</strong>
+            <span>Propietario</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="chat-panel">
+        <header class="chat-header">
+          <button id="menu-button" class="icon-button mobile-only" type="button" aria-label="Abrir menú">
+            <span></span><span></span><span></span>
+          </button>
+          <div>
+            <h2>Kivi</h2>
+            <p><span class="status-dot"></span> Disponible</p>
+          </div>
+          <button id="clear-chat" class="icon-button" type="button" aria-label="Borrar conversación" title="Borrar conversación">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6" />
+            </svg>
+          </button>
+        </header>
+
+        <div id="messages" class="messages" aria-live="polite"></div>
+
+        <div class="composer-wrap">
+          <form id="chat-form" class="composer">
+            <textarea id="message-input" rows="1" maxlength="2000" placeholder="Escribile a Kivi..." aria-label="Mensaje"></textarea>
+            <button id="send-button" type="submit" aria-label="Enviar mensaje">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5m0 0L5.5 11.5M12 5l6.5 6.5" />
+              </svg>
+            </button>
+          </form>
+          <p class="disclaimer">Kivi puede cometer errores. Revisá la información importante.</p>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="memory-dialog">
+      <div class="dialog-heading">
+        <div>
+          <h2>Memoria de Kivi</h2>
+          <p>Datos que aprendió de tus conversaciones.</p>
+        </div>
+        <button id="close-memory" class="icon-button" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div id="memory-list" class="memory-list"></div>
+      <button id="clear-memory" class="danger-button" type="button">Borrar toda la memoria</button>
+    </dialog>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

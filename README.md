@@ -2,6 +2,35 @@
 
 Asistente personal en español con memoria propia y apoyo para proyectos legislativos y desarrollo de aplicaciones.
 
+## Prototipo web disponible
+
+Este repositorio incluye el primer MVP funcional de Kivi:
+
+- Chat en español con interfaz adaptable para escritorio y móvil.
+- Memoria local persistente en el navegador.
+- Comandos básicos para recordar datos y consultarlos.
+- Conversaciones persistidas en el navegador.
+- Diseño preparado para reemplazar el motor local por un proveedor de IA real.
+
+### Ejecutar
+
+No requiere instalación de dependencias:
+
+```bash
+cd KIVI
+python3 -m http.server 4173
+```
+
+Abrir `http://localhost:4173`.
+
+### Usar la memoria
+
+- `Kivi, recordá que mi proyecto se llama Banco Digital Ciudadano`
+- `¿Qué recordás?`
+- `Olvidá proyecto`
+
+Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. No se envían a un servidor.
+
 ## Visión
 
 KIVI será una asistente personal en español, como una secretaria digital, creada por etapas con apoyo de varias inteligencias artificiales.
