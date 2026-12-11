@@ -505,15 +505,32 @@ function createRecognition() {
   };
 
   instance.onresult = (event) => {
-    const transcripts = Array.from(event.results)
-      .slice(event.resultIndex)
+    const newResults = Array.from(event.results).slice(event.resultIndex);
+    const interimTranscript = newResults
+      .filter((result) => !result.isFinal)
+      .map((result) => result[0].transcript.trim())
+      .filter(Boolean)
+      .join(" ");
+    if (interimTranscript) {
+      const heardWakeWord = /^\s*(?:kivi|kiwi|kivy|quibi)\b/i.test(
+        interimTranscript,
+      );
+      elements.micStatus.textContent =
+        wakeWordDetected || heardWakeWord
+          ? "Te escucho; decime qué necesitás."
+          : `Escuchando: ${interimTranscript}`;
+    }
+
+    const transcripts = newResults
       .filter((result) => result.isFinal)
       .map((result) => result[0].transcript.trim())
       .filter(Boolean);
 
     for (const transcript of transcripts) {
       if (!wakeWordDetected) {
-        const wakeMatch = transcript.match(/^\s*kivi\b[\s,.:;!?-]*/i);
+        const wakeMatch = transcript.match(
+          /^\s*(?:kivi|kiwi|kivy|quibi)\b[\s,.:;!?-]*/i,
+        );
         if (!wakeMatch) continue;
 
         wakeWordDetected = true;
