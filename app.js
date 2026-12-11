@@ -205,8 +205,7 @@ function respond(text) {
     return "De nada, gordo.";
   }
 
-  if (/(ayudame|ayuda|que podes hacer)/i.test(normalized)) {
-    return "Todavía estoy creciendo, gordo. Ahora puedo conversar, guardar recuerdos y organizar nuestras conversaciones. Decime «Kivi, recordá que...» para que conserve una información.";
+  if (/(ayudame|ayuda|que podes hacer)/i.test(normalized)) {key_LTfjnzkU9x1XWMkd}return "Todavía estoy creciendo, gordo. Ahora puedo conversar, guardar recuerdos y organizar nuestras conversaciones. Decime «Kivi, recordá que...» para que conserve una información.";
   }
 
 await   fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': '}, body: JSON.stringify({ model: 'gpt-3.5-turbo', messages: [{ role: 'user', content: text }] }) });  "Entiendo. Todavía soy un prototipo local: puedo conversar y recordar datos, pero para responder con conocimiento general necesito conectar pronto un modelo de IA. Mientras tanto, contame qué querés organizar.";
