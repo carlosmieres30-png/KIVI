@@ -2,6 +2,7 @@ const STORAGE_KEYS = {
   messages: "kivi.messages.v1",
   memory: "kivi.memory.v1",
   voiceEnabled: "kivi.voice-enabled.v1",
+  voiceURI: "kivi.voice-uri.v1",
 };
 
 const elements = {
@@ -22,6 +23,8 @@ const elements = {
   sidebar: document.querySelector(".sidebar"),
   sidebarBackdrop: document.querySelector("#sidebar-backdrop"),
   voiceToggle: document.querySelector("#voice-toggle"),
+  voiceSelect: document.querySelector("#voice-select"),
+  testVoice: document.querySelector("#test-voice"),
   accessDialog: document.querySelector("#access-dialog"),
   accessForm: document.querySelector("#access-form"),
   accessPassword: document.querySelector("#access-password"),
@@ -49,9 +52,61 @@ function saveJson(key, value) {
 let messages = readJson(STORAGE_KEYS.messages, []);
 let memory = readJson(STORAGE_KEYS.memory, []);
 let voiceEnabled = localStorage.getItem(STORAGE_KEYS.voiceEnabled) !== "false";
+let selectedVoiceURI = localStorage.getItem(STORAGE_KEYS.voiceURI) || "";
 let accessPassword = "";
 let resolveAccessPassword;
 let sending = false;
+
+function preferredVoice(voices) {
+  const spanishVoices = voices.filter((voice) =>
+    voice.lang.toLowerCase().startsWith("es"),
+  );
+  const femaleNamePattern =
+    /\b(female|mujer|monica|paulina|sabina|luciana|sofia|helena|elena|carmen|laura|maria|lucia|valentina|ximena|teresa|paloma|ana|camila|catalina|isabella|natalia)\b/i;
+  return (
+    spanishVoices.find((voice) => femaleNamePattern.test(voice.name)) ||
+    spanishVoices.find((voice) => voice.lang.toLowerCase() === "es-ar") ||
+    spanishVoices[0] ||
+    null
+  );
+}
+
+function populateVoiceSelect() {
+  const voices = window.speechSynthesis?.getVoices() || [];
+  const spanishVoices = voices.filter((voice) =>
+    voice.lang.toLowerCase().startsWith("es"),
+  );
+  const availableVoices = spanishVoices.length > 0 ? spanishVoices : voices;
+  const previousSelection = selectedVoiceURI;
+  elements.voiceSelect.replaceChildren();
+
+  if (availableVoices.length === 0) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No hay voces disponibles";
+    elements.voiceSelect.append(option);
+    elements.voiceSelect.disabled = true;
+    elements.testVoice.disabled = true;
+    return;
+  }
+
+  availableVoices.forEach((voice) => {
+    const option = document.createElement("option");
+    option.value = voice.voiceURI;
+    option.textContent = `${voice.name} (${voice.lang})`;
+    elements.voiceSelect.append(option);
+  });
+
+  const savedVoice = availableVoices.find(
+    (voice) => voice.voiceURI === previousSelection,
+  );
+  const voice = savedVoice || preferredVoice(availableVoices);
+  selectedVoiceURI = voice.voiceURI;
+  elements.voiceSelect.value = selectedVoiceURI;
+  elements.voiceSelect.disabled = false;
+  elements.testVoice.disabled = false;
+  localStorage.setItem(STORAGE_KEYS.voiceURI, selectedVoiceURI);
+}
 
 function updateVoiceButton() {
   const label = voiceEnabled ? "Silenciar a Kivi" : "Activar voz de Kivi";
@@ -71,10 +126,8 @@ function speak(text) {
   utterance.pitch = 1;
   const voices = window.speechSynthesis.getVoices();
   utterance.voice =
-    voices.find((voice) => voice.lang.toLowerCase() === "es-ar") ||
-    voices.find((voice) => voice.lang.toLowerCase().startsWith("es-")) ||
-    voices.find((voice) => voice.lang.toLowerCase() === "es") ||
-    null;
+    voices.find((voice) => voice.voiceURI === selectedVoiceURI) ||
+    preferredVoice(voices);
   window.speechSynthesis.speak(utterance);
 }
 
@@ -463,6 +516,15 @@ elements.voiceToggle.addEventListener("click", () => {
   updateVoiceButton();
 });
 
+elements.voiceSelect.addEventListener("change", () => {
+  selectedVoiceURI = elements.voiceSelect.value;
+  localStorage.setItem(STORAGE_KEYS.voiceURI, selectedVoiceURI);
+});
+
+elements.testVoice.addEventListener("click", () => {
+  speak("Hola, soy Kivi. Esta es la voz que elegiste para mí.");
+});
+
 function closeSidebar() {
   elements.sidebar.classList.remove("open");
   elements.sidebarBackdrop.classList.remove("open");
@@ -481,6 +543,11 @@ if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
   );
 } else {
   updateVoiceButton();
+  populateVoiceSelect();
+  window.speechSynthesis.addEventListener(
+    "voiceschanged",
+    populateVoiceSelect,
+  );
 }
 renderMessages();
 renderMemory();

@@ -141,6 +141,49 @@ button {
   color: var(--text);
 }
 
+.voice-card {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(17, 31, 50, 0.7);
+  padding: 13px;
+}
+
+.voice-card label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.voice-card select {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #07101d;
+  color: var(--text);
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.voice-card button {
+  margin-top: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.voice-card p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .chat-history-dot,
 .status-dot {
   width: 7px;
