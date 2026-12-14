@@ -28,10 +28,6 @@ const elements = {
   voiceToggle: document.querySelector("#voice-toggle"),
   voiceSelect: document.querySelector("#voice-select"),
   testVoice: document.querySelector("#test-voice"),
-  accessDialog: document.querySelector("#access-dialog"),
-  accessForm: document.querySelector("#access-form"),
-  accessPassword: document.querySelector("#access-password"),
-  cancelAccess: document.querySelector("#cancel-access"),
 };
 
 const API_URL =
@@ -56,8 +52,6 @@ let messages = readJson(STORAGE_KEYS.messages, []);
 let memory = readJson(STORAGE_KEYS.memory, []);
 let voiceEnabled = localStorage.getItem(STORAGE_KEYS.voiceEnabled) !== "false";
 let selectedVoiceURI = localStorage.getItem(STORAGE_KEYS.voiceURI) || "";
-let accessPassword = "";
-let resolveAccessPassword;
 let sending = false;
 let recognition;
 let isListening = false;
@@ -341,34 +335,11 @@ function persistMessages() {
   saveJson(STORAGE_KEYS.messages, messages);
 }
 
-function askForAccessPassword() {
-  if (accessPassword) return Promise.resolve(accessPassword);
-
-  elements.accessPassword.value = "";
-  elements.accessDialog.showModal();
-  elements.accessPassword.focus();
-  return new Promise((resolve) => {
-    resolveAccessPassword = resolve;
-  });
-}
-
-function finishPasswordPrompt(value) {
-  const resolve = resolveAccessPassword;
-  resolveAccessPassword = undefined;
-  if (elements.accessDialog.open) elements.accessDialog.close();
-  resolve?.(value);
-}
-
 async function requestAIReply() {
   if (!API_URL) {
     throw new Error(
       "La IA todavía no está conectada. Falta configurar la dirección del servidor de Kivi.",
     );
-  }
-
-  const password = await askForAccessPassword();
-  if (!password) {
-    throw new Error("No se envió el mensaje porque no ingresaste la contraseña de Kivi.");
   }
 
   let response;
@@ -377,7 +348,6 @@ async function requestAIReply() {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${password}`,
       },
       body: JSON.stringify({
         messages: messages
@@ -399,10 +369,6 @@ async function requestAIReply() {
     throw new Error("El servidor de Kivi devolvió una respuesta inválida.");
   }
 
-  if (response.status === 401) {
-    accessPassword = "";
-    throw new Error("La contraseña no es correcta. Volvé a enviar el mensaje e intentá otra vez.");
-  }
   if (!response.ok) {
     throw new Error(result.error || "Kivi no pudo responder. Probá de nuevo más tarde.");
   }
@@ -737,18 +703,6 @@ elements.menuButton.addEventListener("click", () => {
 });
 
 elements.sidebarBackdrop.addEventListener("click", closeSidebar);
-
-elements.accessForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  accessPassword = elements.accessPassword.value;
-  finishPasswordPrompt(accessPassword);
-});
-
-elements.cancelAccess.addEventListener("click", () => finishPasswordPrompt(null));
-elements.accessDialog.addEventListener("cancel", (event) => {
-  event.preventDefault();
-  finishPasswordPrompt(null);
-});
 
 elements.voiceToggle.addEventListener("click", () => {
   voiceEnabled = !voiceEnabled;

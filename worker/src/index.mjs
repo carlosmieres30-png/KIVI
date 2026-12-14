@@ -26,7 +26,7 @@ function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -81,17 +81,12 @@ export default {
     if (request.method !== "POST") {
       return jsonResponse({ error: "Método no permitido." }, 405, cors);
     }
-    if (!env.KIVI_ACCESS_PASSWORD || !env.GEMINI_API_KEY) {
+    if (!env.GEMINI_API_KEY) {
       return jsonResponse(
-        { error: "Falta configurar la contraseña o la clave del modelo de Kivi." },
+        { error: "Falta configurar la clave del modelo de Kivi." },
         503,
         cors,
       );
-    }
-
-    const authorization = request.headers.get("Authorization") || "";
-    if (authorization !== `Bearer ${env.KIVI_ACCESS_PASSWORD}`) {
-      return jsonResponse({ error: "La contraseña de Kivi no es correcta." }, 401, cors);
     }
 
     const contentLength = Number(request.headers.get("Content-Length") || 0);

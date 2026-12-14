@@ -7,7 +7,6 @@ const env = {
   ALLOWED_ORIGINS: `${origin},http://localhost:4173`,
   GEMINI_API_KEY: "test-api-key",
   GEMINI_MODEL: "gemini-test",
-  KIVI_ACCESS_PASSWORD: "test-access-password",
 };
 const originalFetch = globalThis.fetch;
 
@@ -20,7 +19,6 @@ function request(body, options = {}) {
     method: options.method || "POST",
     headers: {
       Origin: options.origin || origin,
-      Authorization: options.authorization || `Bearer ${env.KIVI_ACCESS_PASSWORD}`,
       "Content-Type": "application/json",
     },
     body: options.method === "OPTIONS" ? undefined : JSON.stringify(body),
@@ -31,21 +29,6 @@ test("rejects callers outside the allowed site", async () => {
   const response = await worker.fetch(request({ messages: [] }, { origin: "https://example.com" }), env);
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Este sitio no está autorizado." });
-});
-
-test("rejects an incorrect Kivi password without calling Gemini", async () => {
-  let called = false;
-  globalThis.fetch = async () => {
-    called = true;
-    throw new Error("Gemini must not be called");
-  };
-
-  const response = await worker.fetch(
-    request({ messages: [{ role: "user", content: "Hola" }] }, { authorization: "Bearer wrong" }),
-    env,
-  );
-  assert.equal(response.status, 401);
-  assert.equal(called, false);
 });
 
 test("sends a bounded conversation to Gemini and returns its answer", async () => {
@@ -75,7 +58,6 @@ test("sends a bounded conversation to Gemini and returns its answer", async () =
   const body = JSON.parse(upstreamRequest.init.body);
   assert.equal(body.contents[1].role, "model");
   assert.equal(body.contents[2].parts[0].text, "Bien, gracias.");
-  assert.equal(JSON.stringify(body).includes(env.KIVI_ACCESS_PASSWORD), false);
 });
 
 test("rejects malformed conversation histories", async () => {

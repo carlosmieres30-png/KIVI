@@ -47,10 +47,7 @@ Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. Al 
 
    ```bash
    npx wrangler secret put GEMINI_API_KEY
-   npx wrangler secret put KIVI_ACCESS_PASSWORD
    ```
-
-   Usar una contraseña propia, larga y distinta de la clave de Google.
 4. Desde `worker`, desplegar el servidor:
 
    ```bash
@@ -58,9 +55,9 @@ Las conversaciones y recuerdos se almacenan en `localStorage` del navegador. Al 
    ```
 
 5. Copiar la dirección `workers.dev` que informa Wrangler en `config.js`, como `window.KIVI_API_URL = "https://kivi-ai.tu-cuenta.workers.dev";`.
-6. Publicar ese cambio en GitHub. Al enviar el primer mensaje que requiera IA, Kivi pedirá la contraseña configurada en el paso 3.
+6. Publicar ese cambio en GitHub.
 
-La clave de Gemini solo existe como secreto en Cloudflare; nunca debe escribirse en `config.js`, el navegador ni el repositorio. La web es pública y el servidor protege el uso del modelo con una contraseña. No compartas esa contraseña. Las respuestas pueden tener costos o límites según la cuenta y las condiciones vigentes de Google.
+La clave de Gemini solo existe como secreto en Cloudflare; nunca debe escribirse en `config.js`, el navegador ni el repositorio. La web y el Worker son públicos dentro de los orígenes permitidos. Las respuestas pueden tener costos o límites según la cuenta y las condiciones vigentes de Google.
 
 ## Visión
 
