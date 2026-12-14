@@ -80,7 +80,7 @@ KIVI será una asistente personal en español, como una secretaria digital, crea
 - WhatsApp, cámara y otras funciones no se abrirán por cuenta propiade Kivi.
 - El bloqueo y desbloqueo del teléfono pasará a control de Kivi solo con órdenes de Carlos Ariel Mieres.
 Si otra persona que no sea Carlos Ariel Mieres kivi le dirá que no tiene autorización de tocar el teléfono.
-kivi podrá hablarme en el momento que ella quiera sin necesidad de haberla llamado
+kivi podrá hablarme en el momento que ella quiera sin necesidad de haberla llamado.
 
 ## Etapas futuras
 
