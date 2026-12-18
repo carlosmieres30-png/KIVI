@@ -313,24 +313,7 @@ function respond(text) {
     return `Olvidé: «${found.value}».`;
   }
 
-  if (/(como estas|como te va|todo bien)/i.test(normalized)) {
-    return "Estoy bien y lista para ayudarte. ¿Qué seguimos haciendo?";
-  }
-
-  if (/(gracias|muchas gracias)/i.test(normalized)) {
-    return "De nada, gordo.";
-  }
-
-  if (/(ayudame|ayuda|que podes hacer)/i.test(normalized)) {
-    const aiDescription = API_URL
-      ? "responder preguntas con IA"
-      : "conversar con respuestas básicas";
-    return `Puedo ${aiDescription} y guardar recuerdos en este navegador. Decime «Kivi, recordá que...» para que conserve una información.`;
-  }
-
-  return null;
-}
-
+  
 function persistMessages() {
   saveJson(STORAGE_KEYS.messages, messages);
 }
